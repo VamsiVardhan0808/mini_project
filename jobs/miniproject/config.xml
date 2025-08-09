@@ -1,0 +1,70 @@
+<?xml version='1.1' encoding='UTF-8'?>
+<flow-definition plugin="workflow-job@1540.v295eccc9778f">
+  <actions>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobAction plugin="pipeline-model-definition@2.2258.v4e96d2b_da_f9b_"/>
+    <org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction plugin="pipeline-model-definition@2.2258.v4e96d2b_da_f9b_">
+      <jobProperties/>
+      <triggers/>
+      <parameters/>
+      <options/>
+    </org.jenkinsci.plugins.pipeline.modeldefinition.actions.DeclarativeJobPropertyTrackerAction>
+  </actions>
+  <description></description>
+  <keepDependencies>false</keepDependencies>
+  <properties/>
+  <definition class="org.jenkinsci.plugins.workflow.cps.CpsFlowDefinition" plugin="workflow-cps@4177.vb_203fe395445">
+    <script>pipeline {
+    agent any
+
+    environment {
+        REPO = &quot;https://github.com/Become-DevOps/proj.git&quot;
+        IMAGE = &quot;html-css-web&quot;
+        PORT = &quot;8080&quot;
+    }
+
+    stages {
+        stage(&apos;Clone Project&apos;) {
+            steps {
+                git &quot;${REPO}&quot;
+            }
+        }
+
+        stage(&apos;Install Docker on QA Node&apos;) {
+            steps {
+                sh &apos;&apos;&apos;
+                ansible-playbook -i /etc/ansible/hosts install_tools.yml
+                &apos;&apos;&apos;
+            }
+        }
+
+        stage(&apos;Build Docker Image on QA Node&apos;) {
+            steps {
+                sh &quot;&quot;&quot;
+                ansible web -m shell -a &apos;
+                    rm -rf /home/kisshore/proj &amp;&amp;
+                    git clone ${REPO} /home/kisshore/proj &amp;&amp;
+                    cd /home/kisshore/proj &amp;&amp;
+                    docker build -t ${IMAGE}:latest .
+                &apos; -b
+                &quot;&quot;&quot;
+            }
+        }
+
+        stage(&apos;Run Docker Container on QA Node&apos;) {
+            steps {
+                sh &quot;&quot;&quot;
+                ansible web -m shell -a &apos;
+                    docker rm -f ${IMAGE} || true &amp;&amp;
+                    docker run -d --name ${IMAGE} -p ${PORT}:80 ${IMAGE}:latest
+                &apos; -b
+                &quot;&quot;&quot;
+            }
+        }
+    }
+}
+</script>
+    <sandbox>true</sandbox>
+  </definition>
+  <triggers/>
+  <disabled>false</disabled>
+</flow-definition>
